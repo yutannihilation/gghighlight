@@ -286,3 +286,37 @@ test_that("sieve_layer() do not count NA for max_highlights", {
     expect = geom_bar(aes(x = x), d4[2:3, , drop = FALSE])
   )
 })
+test_that("max_highlight caps numeric rankings within each facet", {
+  data <- data.frame(
+    x = rep(1:2, 4),
+    series = rep(c("A", "B"), each = 2, times = 2),
+    panel = rep(c("a", "b"), each = 4),
+    score = c(1, 3, 2, 4, 10, 8, 7, 9)
+  )
+  plot <- ggplot(data, aes(x, score, colour = series)) + facet_wrap(vars(panel))
+
+  grouped <- plot + geom_line() + gghighlight(
+    max(score),
+    calculate_per_facet = TRUE,
+    max_highlight = 1L,
+    use_direct_label = FALSE
+  )
+  expect_identical(grouped$layers[[2]]$data$score, c(2, 4, 10, 8))
+
+  ungrouped <- plot + geom_point() + gghighlight(
+    score,
+    calculate_per_facet = TRUE,
+    max_highlight = 1L,
+    use_group_by = FALSE,
+    use_direct_label = FALSE
+  )
+  expect_identical(ungrouped$layers[[2]]$data$score, c(4, 10))
+
+  before_geom <- plot + gghighlight(
+    score,
+    calculate_per_facet = TRUE,
+    max_highlight = 1L,
+    use_group_by = FALSE
+  )
+  expect_identical(before_geom$data$score, c(4, 10))
+})

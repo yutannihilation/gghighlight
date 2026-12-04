@@ -137,13 +137,20 @@ VERY_SECRET_COLUMN_NAME <- sym("highlight..........")
 
 #' @export
 ggplot_add.gg_highlighter <- function(object, plot, ...) {
+  facet_vars <- if (object$calculate_per_facet) {
+    get_facet_vars(plot$facet)
+  } else {
+    NULL
+  }
+
   if (length(plot$layers) == 0) {
     plot$data <- sieve_data(
       plot$data,
       plot$mapping,
       object$predicates,
       max_highlight = object$max_highlight,
-      use_group_by = object$use_group_by
+      use_group_by = object$use_group_by,
+      facet_vars = facet_vars
     )
     return(plot)
   }
@@ -177,11 +184,6 @@ ggplot_add.gg_highlighter <- function(object, plot, ...) {
   plot$layers[!idx_layers] <- layers_cloned[!idx_layers]
   layers_cloned <- layers_cloned[idx_layers]
 
-  facet_vars <- if (object$calculate_per_facet) {
-    get_facet_vars(plot$facet)
-  } else {
-    NULL
-  }
   group_infos <- purrr::map(
     layers_cloned,
     ~ calculate_group_info(.$data, .$mapping, extra_vars = facet_vars)
@@ -394,6 +396,7 @@ calculate_group_info <- function(data, mapping, extra_vars = NULL) {
   group_keys <- purrr::keep(mapping[group_cols], quo_is_symbol)
 
   # if extra variables (e.g. facet specs) are specified, use them.
+  facet_ids <- NULL
   if (!is.null(extra_vars) && !is_empty(extra_vars)) {
     if (!is_quosures(extra_vars) || !all(have_name(extra_vars))) {
       abort("extra_vars must be a named quosures object.")
@@ -401,6 +404,9 @@ calculate_group_info <- function(data, mapping, extra_vars = NULL) {
     extra_data <- dplyr::transmute(
       data,
       quasi_parallel(!!!extra_vars, ..nrow = n())
+    )
+    facet_ids <- dplyr::group_indices(
+      dplyr::group_by(extra_data, across(all_of(names(extra_vars))))
     )
   } else {
     extra_data <- NULL
@@ -418,11 +424,13 @@ calculate_group_info <- function(data, mapping, extra_vars = NULL) {
   )
   group_ids <- dplyr::group_indices(group_df)
 
-  list(
+  info <- list(
     data = data_evaluated,
     id = group_ids,
     key = group_keys
   )
+  info$facet_ids <- facet_ids
+  info
 }
 
 bleach_layer <- function(
@@ -609,7 +617,8 @@ sieve_layer <- function(
           layer$data,
           predicates,
           max_highlight,
-          group_info$id
+          group_info$id,
+          group_info$facet_ids
         )
         # if this succeeds, return TRUE
         return(TRUE)
@@ -627,7 +636,12 @@ sieve_layer <- function(
   # the grouped calculation failed or skipped, try ungrouped one.
   tryCatch(
     {
-      layer$data <- calculate_ungrouped(layer$data, predicates, max_highlight)
+      layer$data <- calculate_ungrouped(
+        layer$data,
+        predicates,
+        max_highlight,
+        group_info$facet_ids
+      )
       return(TRUE)
     },
     error = function(e) {
@@ -646,10 +660,11 @@ sieve_data <- function(
   predicates,
   group_info = NULL,
   max_highlight = 5L,
-  use_group_by = TRUE
+  use_group_by = TRUE,
+  facet_vars = NULL
 ) {
   if (is.null(group_info)) {
-    group_info <- calculate_group_info(data, mapping)
+    group_info <- calculate_group_info(data, mapping, extra_vars = facet_vars)
   }
 
   # If use_group_by is NULL, infer it from whether group_key is NULL or not.
@@ -662,7 +677,8 @@ sieve_data <- function(
           data,
           predicates,
           max_highlight,
-          group_info$id
+          group_info$id,
+          group_info$facet_ids
         ))
       },
       error = function(e) {
@@ -675,10 +691,16 @@ sieve_data <- function(
     )
   }
 
-  return(calculate_ungrouped(data, predicates, max_highlight))
+  calculate_ungrouped(data, predicates, max_highlight, group_info$facet_ids)
 }
 
-calculate_grouped <- function(data, predicates, max_highlight, group_ids) {
+calculate_grouped <- function(
+  data,
+  predicates,
+  max_highlight,
+  group_ids,
+  facet_ids = NULL
+) {
   data_predicated <- data
 
   data_predicated <- dplyr::group_by(
@@ -702,22 +724,26 @@ calculate_grouped <- function(data, predicates, max_highlight, group_ids) {
     data_predicated,
     VERY_SECRET_COLUMN_NAME
   )
+  ranked <- length(cols$arrange) > 0
 
   # Filter by the logical predicates.
   data_filtered <- dplyr::filter(data_predicated, if_all(all_of(cols$filter)))
 
   # Arrange by the other predicates and slice rows down to max_highlights.
-  if (length(cols$arrange) > 0) {
+  if (ranked) {
     data_filtered <- dplyr::arrange(data_filtered, across(all_of(cols$arrange)))
-    data_filtered <- utils::tail(data_filtered, max_highlight)
   }
 
   groups_filtered <- dplyr::pull(data_filtered, !!VERY_SECRET_COLUMN_NAME)
+  if (ranked) {
+    group_facets <- facet_ids[match(groups_filtered, group_ids)]
+    groups_filtered <- limit_highlights(groups_filtered, max_highlight, group_facets)
+  }
 
   data[group_ids %in% groups_filtered, , drop = FALSE]
 }
 
-calculate_ungrouped <- function(data, predicates, max_highlight) {
+calculate_ungrouped <- function(data, predicates, max_highlight, facet_ids = NULL) {
   data_predicated <- data
 
   data_predicated <- tibble::rowid_to_column(
@@ -734,24 +760,40 @@ calculate_ungrouped <- function(data, predicates, max_highlight) {
     data_predicated,
     VERY_SECRET_COLUMN_NAME
   )
+  ranked <- length(cols$arrange) > 0
 
   # Filter by the logical predicates.
   data_filtered <- dplyr::filter(data_predicated, if_all(all_of(cols$filter)))
 
   # Arrange by the other predicates and slice rows down to max_highlights.
-  if (length(cols$arrange) > 0) {
+  if (ranked) {
     data_filtered <- dplyr::filter(
       data_filtered,
       if_all(cols$arrange, ~ !is.na(.))
     )
     data_filtered <- dplyr::arrange(data_filtered, across(all_of(cols$arrange)))
-    data_filtered <- utils::tail(data_filtered, max_highlight)
   }
 
+  rowids_filtered <- dplyr::pull(data_filtered, !!VERY_SECRET_COLUMN_NAME)
+  if (ranked) {
+    rowids_filtered <- limit_highlights(
+      rowids_filtered,
+      max_highlight,
+      facet_ids[rowids_filtered]
+    )
+  }
   # sort to preserve the original order
-  rowids_filtered <- sort(dplyr::pull(data_filtered, !!VERY_SECRET_COLUMN_NAME))
+  data[sort(rowids_filtered), , drop = FALSE]
+}
 
-  data[rowids_filtered, , drop = FALSE]
+limit_highlights <- function(ids, max_highlight, facet_ids) {
+  if (is.null(facet_ids)) {
+    return(utils::tail(ids, max_highlight))
+  }
+
+  positions <- split(seq_along(ids), facet_ids)
+  selected <- lapply(positions, utils::tail, n = max_highlight)
+  ids[unlist(selected, use.names = FALSE)]
 }
 
 choose_col_for_filter_and_arrange <- function(data, exclude_col) {
