@@ -1,5 +1,7 @@
 # gghighlight (development version)
 
+* Place direct line labels in each facet when `calculate_per_facet = TRUE` (#146).
+
 # gghighlight 0.5.0
 
 * Support ggplot2 v4.0.

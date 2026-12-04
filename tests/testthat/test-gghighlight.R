@@ -379,3 +379,27 @@ test_that("gghighlight() works with facets", {
   l_sieved2 <- geom_point(aes(idx, value, colour = cat1), d[d$value > 10, ])
   expect_equal_layers(p2$layers, list(l_bleached, l_sieved2))
 })
+
+test_that("line labels use the rightmost point in each facet", {
+  d <- data.frame(
+    series = rep(c("a", "b"), each = 4),
+    panel = rep(c("one", "two"), each = 2, times = 2),
+    x = rep(c(1, 2, 3, 4), times = 2),
+    y = seq_len(8)
+  )
+  p <- ggplot(d, aes(x, y, colour = series)) +
+    geom_line() +
+    facet_wrap(vars(panel), scales = "free_x") +
+    gghighlight(
+      max(y) > 0,
+      calculate_per_facet = TRUE,
+      use_direct_label = TRUE,
+      label_key = series
+    )
+
+  labels <- p$layers[[length(p$layers)]]$data
+  expect_equal(nrow(labels), 4L)
+  expect_equal(labels$x[labels$panel == "one"], c(2, 2))
+  expect_equal(labels$x[labels$panel == "two"], c(4, 4))
+  expect_equal(sort(labels$series), c("a", "a", "b", "b"))
+})
