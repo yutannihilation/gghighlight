@@ -75,6 +75,7 @@ test_that("calculate_group_info() works with facets", {
   attr(d_expect[[2L]], "label") <- "value"
   attr(d_expect[[3L]], "label") <- "cat1"
   ids <- c(1, 1, 2, 2, 3, 3, 4, 4)
+  facet_ids <- rep(c(1L, 1L, 2L, 2L), 2)
 
   expect_equal(
     calculate_group_info(
@@ -82,13 +83,18 @@ test_that("calculate_group_info() works with facets", {
       aes(idx, value, colour = cat1),
       extra_vars = quos(cat2 = cat2)
     ),
-    list(data = d_expect, id = ids, key = aes(colour = cat1))
+    list(data = d_expect, id = ids, key = aes(colour = cat1), facet_ids = facet_ids)
   )
 
   # Even if there's no discrete key, return a group info if there's an extra_vars
   expect_equal(
     calculate_group_info(d, aes(idx, value), extra_vars = quos(cat2 = cat2)),
-    list(data = d_expect[, c("x", "y")], id = ids[c(1:4, 1:4)], key = aes())
+    list(
+      data = d_expect[, c("x", "y")],
+      id = facet_ids,
+      key = aes(),
+      facet_ids = facet_ids
+    )
   )
 
   # If extra_vars is empty, it doesn't affect on grouping
