@@ -1,5 +1,8 @@
 # gghighlight (development version)
 
+* Global aesthetics now apply only to the layers that support them when using
+  `gghighlight()` (#155).
+
 # gghighlight 0.5.0
 
 * Support ggplot2 v4.0.
