@@ -42,7 +42,8 @@ gghighlight(
 highlighted plot has the same scale with the data.}
 
 \item{calculate_per_facet}{(Experimental) If \code{TRUE}, include the facet variables to calculate the
-grouping; in other words, highlighting is done on each facet individually.}
+grouping; in other words, highlighting is done on each facet individually.
+Direct line labels drawn by ggrepel are also placed separately in each facet.}
 
 \item{line_label_type}{(Experimental) Method to add labels (or texts) on the highlighted lines.
 \describe{

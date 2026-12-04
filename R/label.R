@@ -6,7 +6,8 @@ generate_labelled_layer <- function(
   label_key,
   label_params,
   max_labels,
-  line_label_type
+  line_label_type,
+  facet_vars = NULL
 ) {
   layer_for_label <- choose_layer_for_label(layers, group_infos, label_key)
   if (is.null(layer_for_label)) {
@@ -40,7 +41,8 @@ generate_labelled_layer <- function(
       layer,
       label_key,
       label_params,
-      max_labels = max_labels
+      max_labels = max_labels,
+      facet_vars = facet_vars
     ),
     GeomPoint = generate_label_for_point(
       layer,
@@ -122,7 +124,8 @@ generate_label_ggrepel <- function(
   label_params,
   max_labels,
   ...,
-  geom = NULL
+  geom = NULL,
+  facet_vars = NULL
 ) {
   mapping <- layer$mapping
   mapping$label <- label_key
@@ -133,7 +136,7 @@ generate_label_ggrepel <- function(
   # To restore the original group, extract group keys (I don't know this is really necessary, though...)
   group_key_orig <- dplyr::groups(layer$data)
 
-  data <- dplyr::group_by(layer$data, !!group_key)
+  data <- dplyr::group_by(layer$data, !!group_key, !!!facet_vars)
   if (dplyr::n_groups(data) > max_labels) {
     inform("Too many data series, skip labeling")
     return(list())

@@ -29,6 +29,7 @@
 #' @param calculate_per_facet
 #'   (Experimental) If `TRUE`, include the facet variables to calculate the
 #'   grouping; in other words, highlighting is done on each facet individually.
+#'   Direct line labels drawn by ggrepel are also placed separately in each facet.
 #' @param line_label_type
 #'   (Experimental) Method to add labels (or texts) on the highlighted lines.
 #'   \describe{
@@ -269,7 +270,8 @@ ggplot_add.gg_highlighter <- function(object, plot, ...) {
     object$label_key,
     object$label_params,
     max_labels = max_labels,
-    line_label_type = object$line_label_type
+    line_label_type = object$line_label_type,
+    facet_vars = facet_vars
   )
 
   if (is.null(layer_labelled)) {
