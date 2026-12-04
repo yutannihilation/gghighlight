@@ -241,7 +241,10 @@ ggplot_add.gg_highlighter <- function(object, plot, ...) {
   # Add dummy layers (geom_blank()) to keep the original scales
   if (object$keep_scales) {
     plot <- plot %+%
-      purrr::map(layers_cloned, ~ ggplot2::geom_blank(.$mapping, .$data))
+      purrr::map(
+        layers_cloned,
+        ~ ggplot2::geom_blank(.$mapping, .$data, inherit.aes = .$inherit.aes)
+      )
   }
 
   # 1) use_direct_label is NULL
@@ -322,7 +325,14 @@ merge_plot_to_layer <- function(layer, plot_data, plot_mapping) {
   layer$data <- merge_data(layer, plot_data)
   # since gghighlight does grouped calculations, we want to specify the group key by ourselves.
   layer$data <- dplyr::ungroup(layer$data)
+  if (!layer$inherit.aes) {
+    plot_mapping <- NULL
+  }
   layer$mapping <- merge_mapping(layer, plot_mapping)
+  if (!all(names(plot_mapping) %in% names(layer$mapping))) {
+    # ggplot2 would otherwise add global aesthetics we just filtered out.
+    layer$inherit.aes <- FALSE
+  }
   layer
 }
 

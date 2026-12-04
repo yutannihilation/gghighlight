@@ -177,8 +177,10 @@ test_that("gghighlight() works with two layers, grouped", {
 
   d_sieved <- d[d$type != "a", ]
 
-  l_bleached_1 <- geom_line(aes_bleached, d_bleached, colour = grey07)
-  l_sieved_1 <- geom_line(aes(x, y, colour = type), d_sieved)
+  l_bleached_1 <- geom_line(
+    aes_bleached, d_bleached, colour = grey07, inherit.aes = FALSE
+  )
+  l_sieved_1 <- geom_line(aes(x, y, colour = type), d_sieved, inherit.aes = FALSE)
   l_bleached_2 <- geom_point(
     aes_bleached2,
     d_bleached2,
@@ -205,7 +207,7 @@ test_that("gghighlight() works with two layers, grouped", {
   expect_equal_layers(
     (p1 + gghighlight(mean(value) > 1, n = 1, use_direct_label = FALSE))$layers,
     list(
-      geom_line(data = d, aes(x, y, colour = type)),
+      geom_line(data = d, aes(x, y, colour = type), inherit.aes = FALSE),
       l_bleached_2,
       l_sieved_2
     )
@@ -378,4 +380,37 @@ test_that("gghighlight() works with facets", {
 
   l_sieved2 <- geom_point(aes(idx, value, colour = cat1), d[d$value > 10, ])
   expect_equal_layers(p2$layers, list(l_bleached, l_sieved2))
+})
+test_that("only layers that support an aesthetic inherit it when highlighted", {
+  data <- data.frame(
+    x = c(1, 2, 1, 2), y = c(1, 1, 2, 2),
+    category = c("a", "a", "b", "b")
+  )
+  plot <- ggplot(data, aes(x, y, colour = category, shape = category)) +
+    geom_line()
+  highlight <- gghighlight(category == "a", use_direct_label = FALSE, use_group_by = FALSE)
+
+  expect_no_error(ggplot_build(plot + highlight))
+
+  layers <- ggplot_build(plot + geom_point() + highlight)$data
+  expect_false("shape" %in% names(layers[[1]]))
+  expect_true("shape" %in% names(layers[[2]]))
+  expect_false("shape" %in% names(layers[[3]]))
+  expect_true("shape" %in% names(layers[[4]]))
+
+  faceted <- ggplot_build(
+    plot + facet_wrap(vars(category)) + gghighlight(use_direct_label = FALSE)
+  )
+  expect_equal(as.integer(table(faceted$data[[1]]$PANEL)), c(4L, 4L))
+})
+
+test_that("layers can opt out of global aesthetics while keeping scales", {
+  data <- data.frame(x = c(1, 2), y = c(1, 2), category = c("a", "b"))
+  plot <- ggplot(data, aes(x, y, shape = category)) +
+    geom_point(
+      aes(x, y), data = data[c("x", "y")], inherit.aes = FALSE
+    ) +
+    gghighlight(x > 1, keep_scales = TRUE, use_direct_label = FALSE)
+
+  expect_no_error(ggplot_build(plot))
 })
