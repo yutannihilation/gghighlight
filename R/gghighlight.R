@@ -15,6 +15,9 @@
 #' @param unhighlighted_params
 #'   Aesthetics (e.g. colour, fill, and size) for unhighlighted geoms. Specifying
 #'   `colour = NULL` or `fill = NULL` will preserve the original colour.
+#'   Use `options(gghighlight_unhighlighted_params = list(colour = "grey50"))`
+#'   to configure a session default. An explicit argument overrides that option.
+#'   Use `unhighlighted_params = list()` to use the package defaults for one plot.
 #' @param use_group_by
 #'   If `TRUE`, use [dplyr::group_by()] to evaluate `predicate`.
 #' @param use_direct_label
@@ -69,7 +72,7 @@ gghighlight <- function(
   ...,
   n = NULL,
   max_highlight = 5L,
-  unhighlighted_params = list(),
+  unhighlighted_params = getOption("gghighlight_unhighlighted_params", list()),
   use_group_by = NULL,
   use_direct_label = NULL,
   label_key = NULL,

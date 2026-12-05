@@ -8,7 +8,7 @@ gghighlight(
   ...,
   n = NULL,
   max_highlight = 5L,
-  unhighlighted_params = list(),
+  unhighlighted_params = getOption("gghighlight_unhighlighted_params", list()),
   use_group_by = NULL,
   use_direct_label = NULL,
   label_key = NULL,
@@ -28,7 +28,10 @@ gghighlight(
 \item{max_highlight}{Max number of series to highlight.}
 
 \item{unhighlighted_params}{Aesthetics (e.g. colour, fill, and size) for unhighlighted geoms. Specifying
-\code{colour = NULL} or \code{fill = NULL} will preserve the original colour.}
+\code{colour = NULL} or \code{fill = NULL} will preserve the original colour.
+Use \code{options(gghighlight_unhighlighted_params = list(colour = "grey50"))}
+to configure a session default. An explicit argument overrides that option.
+Use \code{unhighlighted_params = list()} to use the package defaults for one plot.}
 
 \item{use_group_by}{If \code{TRUE}, use \code{\link[dplyr:group_by]{dplyr::group_by()}} to evaluate \code{predicate}.}
 
