@@ -391,7 +391,7 @@ calculate_group_info <- function(data, mapping, extra_vars = NULL) {
   }
 
   # for group key, use symbols only, and don't include extra_vars
-  group_keys <- purrr::keep(mapping[group_cols], quo_is_symbol)
+  group_keys <- purrr::keep(mapping[group_cols], ~ is_quosure(.) && quo_is_symbol(.))
 
   # if extra variables (e.g. facet specs) are specified, use them.
   if (!is.null(extra_vars) && !is_empty(extra_vars)) {
