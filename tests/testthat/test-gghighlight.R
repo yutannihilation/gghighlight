@@ -33,6 +33,18 @@ aes_bleached <- aes(
 
 # tests -------------------------------------------------------------------
 
+test_that("gghighlight() supports constant aesthetics in separate layers", {
+  d1 <- data.frame(x = 1:3, y = 1:3)
+  d2 <- data.frame(x = 1:3, y = 4:6)
+  p <- ggplot(mapping = aes(x, y)) +
+    geom_line(data = d1, aes(colour = "d1")) +
+    geom_line(data = d2, aes(colour = "d2")) +
+    gghighlight()
+
+  colours <- ggplot_build(p)$plot$scales$get_scales("colour")
+  expect_identical(colours$get_limits(), c("d1", "d2"))
+})
+
 test_that("gghighlight() does not change the existing layers", {
   p1 <- ggplot(d, aes(x, y, colour = type)) + geom_line()
   p2 <- ggplot(d, aes(x, y, colour = type)) + geom_line()
