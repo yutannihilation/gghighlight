@@ -44,7 +44,7 @@ highlighted plot has the same scale with the data.}
 \item{calculate_per_facet}{(Experimental) If \code{TRUE}, include the facet variables to calculate the
 grouping; in other words, highlighting is done on each facet individually.}
 
-\item{line_label_type}{(Experimental) Method to add labels (or texts) on the highlighted lines.
+\item{line_label_type}{(Experimental) Method to add labels (or texts) on highlighted lines and paths.
 \describe{
 \item{\code{"ggrepel_label"}}{Use \code{\link[ggrepel:geom_text_repel]{ggrepel::geom_label_repel()}}.}
 \item{\code{"ggrepel_text"}}{Use \code{\link[ggrepel:geom_text_repel]{ggrepel::geom_text_repel()}}.}
