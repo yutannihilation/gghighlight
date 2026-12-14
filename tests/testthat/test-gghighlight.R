@@ -120,6 +120,21 @@ test_that("gghighlight() works with the plot with one layer, grouped", {
   }
 })
 
+test_that("gghighlight() labels each highlighted path", {
+  paths <- d[c(3, 1, 2, 5, 4, 7, 6), ]
+  plot <- ggplot(paths, aes(x, y, colour = type)) + geom_path()
+
+  highlighted <- plot + gghighlight(mean(value) > 1)
+  layers <- ggplot_build(highlighted)$data
+
+  expect_equal(layers[[2]]$x, c(2, 1, 3, 1))
+  labels <- tail(layers, 1)[[1]]
+  expect_equal(labels$label, c("b", "c"))
+  expect_equal(labels$x, c(2, 3))
+
+  expect_no_error(plot + gghighlight(mean(value) > 1, use_direct_label = TRUE))
+})
+
 test_that("gghighlight() works with the plot without layers, grouped", {
   d_sieved <- d[d$type != "a", ]
 

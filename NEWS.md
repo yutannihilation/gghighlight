@@ -1,5 +1,7 @@
 # gghighlight (development version)
 
+* Support direct labels on highlighted paths drawn by `geom_path()` (#144).
+
 # gghighlight 0.5.0
 
 * Support ggplot2 v4.0.

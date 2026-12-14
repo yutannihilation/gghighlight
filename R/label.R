@@ -25,7 +25,7 @@ generate_labelled_layer <- function(
     "sec_axis" = generate_label_for_line_sec_axis
   )
 
-  path_label_method <- list(
+  path_label_method <- switch(
     line_label_type,
     "ggrepel_label" = generate_label_for_path_ggrepel_label,
     "ggrepel_text" = generate_label_for_path_ggrepel_text,
@@ -37,6 +37,12 @@ generate_labelled_layer <- function(
   switch(
     class(layer$geom)[1],
     GeomLine = line_label_method(
+      layer,
+      label_key,
+      label_params,
+      max_labels = max_labels
+    ),
+    GeomPath = path_label_method(
       layer,
       label_key,
       label_params,
@@ -84,8 +90,8 @@ choose_layer_for_label <- function(layers, group_infos, label_key) {
     return(NULL)
   }
 
-  # If there's line, point or bar geom, choose it. (bar geom doesn't generate labels, though).
-  for (fun in list(is_identity_line, is_identity_point, is_bar)) {
+  # Prefer lines and paths over points. Bar geoms do not generate labels.
+  for (fun in list(is_identity_line, is_identity_path, is_identity_point, is_bar)) {
     idx <- purrr::map_lgl(layers, fun)
     if (any(idx)) {
       label_key <- label_keys[idx][[1]]
@@ -102,6 +108,10 @@ choose_layer_for_label <- function(layers, group_infos, label_key) {
 
 is_identity_line <- function(x) {
   is_direct_class(x$stat, "StatIdentity") && is_direct_class(x$geom, "GeomLine")
+}
+
+is_identity_path <- function(x) {
+  is_direct_class(x$stat, "StatIdentity") && is_direct_class(x$geom, "GeomPath")
 }
 
 is_identity_point <- function(x) {

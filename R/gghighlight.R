@@ -30,7 +30,7 @@
 #'   (Experimental) If `TRUE`, include the facet variables to calculate the
 #'   grouping; in other words, highlighting is done on each facet individually.
 #' @param line_label_type
-#'   (Experimental) Method to add labels (or texts) on the highlighted lines.
+#'   (Experimental) Method to add labels (or texts) on highlighted lines and paths.
 #'   \describe{
 #'     \item{`"ggrepel_label"`}{Use [ggrepel::geom_label_repel()].}
 #'     \item{`"ggrepel_text"`}{Use [ggrepel::geom_text_repel()].}
