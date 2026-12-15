@@ -28,6 +28,7 @@ Imports:
 Suggests: 
     geomtextpath,
     knitr,
+    palmerpenguins,
     rmarkdown,
     sf,
     testthat,

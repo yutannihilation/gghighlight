@@ -120,9 +120,10 @@ There are also some options to control the way of highlighting. See "Options" se
 `gghighlight()` can highlight bars.
 
 ```{r bar}
-p <- ggplot(iris, aes(Sepal.Length, fill = Species)) +
-  geom_histogram() +
-  gghighlight()
+p <- ggplot(palmerpenguins::penguins, aes(bill_length_mm, fill = species)) +
+  geom_histogram(na.rm = TRUE) +
+  gghighlight() +
+  labs(x = "Bill length (mm)", fill = "Species")
 
 p
 ```
@@ -132,7 +133,7 @@ But, the unhighlighted bars are all overwritten by the highlighted bars.
 This seems not so useful, until you see the facetted version:
 
 ```{r bar-wrap}
-p + facet_wrap(~ Species)
+p + facet_wrap(~ species)
 ```
 
 ### Point
