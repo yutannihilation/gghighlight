@@ -160,12 +160,26 @@ test_that("sieve_layer() can handle predicates that contains the group key (c.f.
   )
 })
 
-test_that("sieve_layer() returns false if all calculation is failed", {
-  expect_false(sieve_layer(
-    geom_bar(aes(x = x), d),
-    NULL,
-    list(quo(no_such_column > 1))
-  ))
+test_that("sieve_layer() returns the error if the calculation fails", {
+  expect_s3_class(
+    sieve_layer(geom_bar(aes(x = x), d), NULL, list(quo(no_such_column > 1))),
+    "error"
+  )
+})
+
+test_that("gghighlight() retains a predicate warning promoted to an error", {
+  old_options <- options(warn = 2)
+  on.exit(options(old_options))
+
+  p <- ggplot(d, aes(x, y)) + geom_point()
+  expect_error(
+    p + gghighlight({
+      warning("predicate warning detail")
+      value > 1
+    }, use_group_by = FALSE, use_direct_label = FALSE),
+    "predicate warning detail",
+    fixed = TRUE
+  )
 })
 
 test_that("sieve_layer() works with zero predicate", {

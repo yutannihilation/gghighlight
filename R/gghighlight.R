@@ -209,7 +209,7 @@ ggplot_add.gg_highlighter <- function(object, plot, ...) {
   )
 
   # Sieve the upper layer.
-  success <- purrr::map2_lgl(
+  results <- purrr::map2(
     layers_sieved,
     group_infos,
     sieve_layer,
@@ -218,8 +218,12 @@ ggplot_add.gg_highlighter <- function(object, plot, ...) {
     use_group_by = object$use_group_by
   )
 
+  success <- purrr::map_lgl(results, is_true)
   if (!any(success)) {
-    abort("All calculations failed! Please provide a valid predicate.")
+    abort(
+      "All calculations failed! Please provide a valid predicate.",
+      parent = purrr::pluck(results, 1L)
+    )
   }
   if (!all(success)) {
     warn(
@@ -630,13 +634,8 @@ sieve_layer <- function(
       layer$data <- calculate_ungrouped(layer$data, predicates, max_highlight)
       return(TRUE)
     },
-    error = function(e) {
-      # do not warn here, but in ggplot_add.gg_highlighter()
-      return(FALSE)
-    }
+    error = identity
   )
-
-  FALSE
 }
 
 # TODO: integrate with sieve_layer
